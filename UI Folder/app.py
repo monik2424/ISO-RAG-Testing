@@ -1,0 +1,184 @@
+from flask import Flask, request, jsonify, send_from_directory
+from flask_cors import CORS
+import os
+import sys
+import tempfile
+import shutil
+from werkzeug.utils import secure_filename
+
+# Add parent directory to path to import the chatbot modules
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from embeddings import get_embedding_model
+from vectordb import VectorDB
+from qa import QAEngine
+
+app = Flask(__name__, static_folder='build', static_url_path='')
+CORS(app, origins=['http://localhost:5000', 'http://127.0.0.1:5000'], supports_credentials=True)
+
+# Configure upload settings
+UPLOAD_FOLDER = 'temp_uploads'
+ALLOWED_EXTENSIONS = {'pdf', 'md', 'markdown', 'txt'}
+
+if not os.path.exists(UPLOAD_FOLDER):
+    os.makedirs(UPLOAD_FOLDER)
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+@app.route('/')
+def serve():
+    return send_from_directory('.', 'simple-test.html')
+
+@app.route('/api/collections', methods=['GET'])
+def get_collections():
+    """Get list of available collections"""
+    try:
+        collections = VectorDB.list_collections()
+        return jsonify({'collections': collections})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/ask', methods=['POST'])
+def ask_question():
+    """Ask a question to the QA engine"""
+    try:
+        data = request.get_json()
+        question = data.get('question')
+        collection = data.get('collection')
+        
+        if not question or not collection:
+            return jsonify({'error': 'Question and collection are required'}), 400
+        
+        # Check if collection exists
+        collections = VectorDB.list_collections()
+        if collection not in collections:
+            return jsonify({'error': f'Collection "{collection}" does not exist'}), 404
+        
+        # Get embedding model
+        embedding_model = get_embedding_model()
+        
+        # Create QA engine
+        qa_engine = QAEngine(
+            embedding_model=embedding_model,
+            collection_name=collection,
+            k=3
+        )
+        
+        # Ask question
+        response = qa_engine.ask(question)
+        
+        # Format response
+        formatted_response = qa_engine.format_response(response, show_sources=True)
+        
+        # Extract answer and sources
+        lines = formatted_response.split('\n')
+        answer = ''
+        sources = []
+        
+        for line in lines:
+            if line.startswith('Answer:'):
+                answer = line.replace('Answer:', '').strip()
+            elif line.startswith('Sources:'):
+                # Extract source information
+                source_lines = [l.strip() for l in lines[lines.index(line)+1:] if l.strip()]
+                sources = source_lines[:3]  # Limit to first 3 sources
+                break
+        
+        return jsonify({
+            'answer': answer,
+            'sources': sources,
+            'full_response': formatted_response
+        })
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/upload', methods=['POST'])
+def upload_files():
+    """Upload files to a collection"""
+    try:
+        print(f"Upload request received: {request.method}")
+        print(f"Request headers: {dict(request.headers)}")
+        print(f"Request files: {request.files}")
+        print(f"Request form: {request.form}")
+        
+        if 'files' not in request.files:
+            return jsonify({'error': 'No files provided'}), 400
+        
+        files = request.files.getlist('files')
+        collection = request.form.get('collection', 'default')
+        
+        if not files or all(file.filename == '' for file in files):
+            return jsonify({'error': 'No files selected'}), 400
+        
+        # Create temporary directory for uploads
+        temp_dir = os.path.join(UPLOAD_FOLDER, collection)
+        if not os.path.exists(temp_dir):
+            os.makedirs(temp_dir)
+        
+        uploaded_files = []
+        
+        for file in files:
+            if file and allowed_file(file.filename):
+                filename = secure_filename(file.filename)
+                filepath = os.path.join(temp_dir, filename)
+                file.save(filepath)
+                uploaded_files.append(filename)
+        
+        if not uploaded_files:
+            return jsonify({'error': 'No valid files uploaded'}), 400
+        
+        # Import documents to vector database
+        embedding_model = get_embedding_model()
+        vector_db = VectorDB(embedding_model, collection)
+        
+        # Determine document type based on uploaded files
+        doc_type = 'pdf'  # Default to PDF
+        for filename in uploaded_files:
+            ext = filename.lower().split('.')[-1]
+            if ext == 'txt':
+                doc_type = 'txt'
+                break
+            elif ext in ['md', 'markdown']:
+                doc_type = 'md'
+                break
+        
+        vector_db.import_documents(temp_dir, doc_type, True)
+        
+        # Clean up temporary files
+        shutil.rmtree(temp_dir)
+        
+        print(f"Upload successful: {len(uploaded_files)} files to collection {collection}")
+        
+        return jsonify({
+            'message': f'Successfully uploaded {len(uploaded_files)} files to collection "{collection}"',
+            'files': uploaded_files,
+            'collection': collection
+        }), 200
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/collections/<collection_name>', methods=['DELETE'])
+def delete_collection(collection_name):
+    """Delete a collection"""
+    try:
+        collections = VectorDB.list_collections()
+        if collection_name not in collections:
+            return jsonify({'error': f'Collection "{collection_name}" does not exist'}), 404
+        
+        # Delete collection
+        VectorDB.delete_collection(collection_name)
+        
+        return jsonify({'message': f'Collection "{collection_name}" deleted successfully'})
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.errorhandler(404)
+def not_found(e):
+    return send_from_directory('.', 'simple-test.html')
+
+if __name__ == '__main__':
+    app.run(debug=True, host='0.0.0.0', port=5000) 

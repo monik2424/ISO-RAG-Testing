@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Chatbot Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .chat-container {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .message {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .user-message {
+            background-color: #007bff;
+            color: white;
+            margin-left: 20%;
+        }
+        .bot-message {
+            background-color: #e9ecef;
+            color: black;
+            margin-right: 20%;
+        }
+        .input-area {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .upload-area {
+            border: 2px dashed #ddd;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <h1>Simple Chatbot Test</h1>
+    
+    <div class="upload-area">
+        <h3>Upload Documents</h3>
+        <input type="file" id="fileInput" multiple accept=".pdf,.md,.txt">
+        <button onclick="uploadFiles()">Upload Files</button>
+        <div id="uploadStatus"></div>
+    </div>
+
+    <div class="chat-container">
+        <h3>Chat with Your Documents</h3>
+        <div id="chatMessages">
+            <div class="message bot-message">
+                Hello! I'm your document chatbot. Upload some documents and ask me questions about them!
+            </div>
+        </div>
+        
+        <div class="input-area">
+            <input type="text" id="questionInput" placeholder="Ask a question about your documents..." onkeypress="handleKeyPress(event)">
+            <button onclick="askQuestion()">Send</button>
+        </div>
+    </div>
+
+    <div class="status" id="status"></div>
+
+    <script>
+        let currentCollection = 'default';
+
+        function showStatus(message, isError = false) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = 'status ' + (isError ? 'error' : 'success');
+        }
+
+        function addMessage(text, isUser = false) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ' + (isUser ? 'user-message' : 'bot-message');
+            messageDiv.textContent = text;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function uploadFiles() {
+            const fileInput = document.getElementById('fileInput');
+            const files = fileInput.files;
+            
+            if (files.length === 0) {
+                showStatus('Please select files to upload', true);
+                return;
+            }
+
+            const formData = new FormData();
+            for (let file of files) {
+                formData.append('files', file);
+            }
+            formData.append('collection', currentCollection);
+
+            showStatus('Uploading files...');
+
+            fetch('/api/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                console.log('Response status:', response.status);
+                console.log('Response headers:', response.headers);
+                return response.json();
+            })
+            .then(data => {
+                console.log('Response data:', data);
+                if (data.error) {
+                    showStatus('Upload failed: ' + data.error, true);
+                } else {
+                    showStatus('Upload successful! ' + data.message);
+                    addMessage('✅ ' + data.message, false);
+                }
+            })
+            .catch(error => {
+                console.error('Upload error:', error);
+                showStatus('Upload failed: ' + error.message, true);
+            });
+        }
+
+        function askQuestion() {
+            const input = document.getElementById('questionInput');
+            const question = input.value.trim();
+            
+            if (!question) {
+                showStatus('Please enter a question', true);
+                return;
+            }
+
+            addMessage(question, true);
+            input.value = '';
+            showStatus('Asking question...');
+
+            fetch('/api/ask', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    question: question,
+                    collection: currentCollection
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    showStatus('Error: ' + data.error, true);
+                    addMessage('❌ Sorry, I encountered an error: ' + data.error, false);
+                } else {
+                    showStatus('Question answered successfully!');
+                    addMessage(data.answer, false);
+                }
+            })
+            .catch(error => {
+                showStatus('Error: ' + error.message, true);
+                addMessage('❌ Sorry, I encountered an error. Please try again.', false);
+            });
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                askQuestion();
+            }
+        }
+
+        // Test if the backend is running
+        fetch('/api/collections')
+            .then(response => response.json())
+            .then(data => {
+                showStatus('✅ Backend is running! Found ' + (data.collections ? data.collections.length : 0) + ' collections.');
+            })
+            .catch(error => {
+                showStatus('❌ Backend is not running. Please start the Flask server first.', true);
+            });
+    </script>
+</body>
+</html> 
