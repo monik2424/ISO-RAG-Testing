@@ -136,18 +136,27 @@
             const formData = new FormData();
             for (let file of files) {
                 formData.append('files', file);
+                console.log('Adding file to form data:', file.name, file.type, file.size);
             }
             formData.append('collection', currentCollection);
 
-            showStatus('Uploading files...');
+            showStatus('Uploading files... This may take a few minutes for large documents. Please be patient.');
+            console.log('Starting upload request...');
 
-            fetch('/api/upload', {
+            fetch('http://localhost:5000/api/upload', {
                 method: 'POST',
-                body: formData
+                body: formData,
+                signal: AbortSignal.timeout(600000) // 10 minute timeout for large documents
             })
             .then(response => {
                 console.log('Response status:', response.status);
                 console.log('Response headers:', response.headers);
+                console.log('Response ok:', response.ok);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
                 return response.json();
             })
             .then(data => {
@@ -178,7 +187,7 @@
             input.value = '';
             showStatus('Asking question...');
 
-            fetch('/api/ask', {
+            fetch('http://localhost:5000/api/ask', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -211,7 +220,7 @@
         }
 
         // Test if the backend is running
-        fetch('/api/collections')
+        fetch('http://localhost:5000/api/collections')
             .then(response => response.json())
             .then(data => {
                 showStatus('✅ Backend is running! Found ' + (data.collections ? data.collections.length : 0) + ' collections.');
