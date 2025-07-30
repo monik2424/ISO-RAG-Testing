@@ -40,7 +40,7 @@ class QAEngine:
         # Initialize language model
         model_kwargs = {}
         if OPENAI_API_BASE:
-            model_kwargs["api_base"] = OPENAI_API_BASE
+            model_kwargs["base_url"] = OPENAI_API_BASE
             
         self.llm = ChatOpenAI(
             model_name=self.model_name,
