@@ -11,6 +11,8 @@ from werkzeug.utils import secure_filename
 # Add parent directory to path to import the chatbot modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+# Import config first to ensure environment variables are loaded
+import config
 from embeddings import get_embedding_model
 from vectordb import VectorDB
 from qa import QAEngine
