@@ -5,8 +5,14 @@ from langchain.embeddings.base import Embeddings
 from typing import Dict, List, Optional, Any
 import os
 
-from config import OPENAI_API_KEY, OPENAI_API_BASE, OPENAI_MODEL, DEFAULT_PROMPT_TEMPLATE, DEFAULT_RETRIEVAL_K
+from config import (
+    OPENAI_API_KEY, OPENAI_API_BASE, OPENAI_MODEL, 
+    DEFAULT_PROMPT_TEMPLATE, DEFAULT_RETRIEVAL_K,
+    USE_LOCAL_LLM, POWERINFER_SERVER_URL, POWERINFER_MODEL_NAME,
+    POWERINFER_TEMPERATURE, POWERINFER_MAX_TOKENS
+)
 from vectordb import VectorDB
+from powerinfer_llm import create_powerinfer_llm
 
 
 class QAEngine:
@@ -20,7 +26,8 @@ class QAEngine:
         collection_name: str,
         model_name: Optional[str] = None,
         prompt_template: Optional[str] = None,
-        k: Optional[int] = None
+        k: Optional[int] = None,
+        use_local_llm: Optional[bool] = None
     ):
         """
         Initialize the QA engine.
@@ -31,23 +38,37 @@ class QAEngine:
             model_name (Optional[str]): Name of the language model to use
             prompt_template (Optional[str]): Custom prompt template
             k (Optional[int]): Number of documents to retrieve
+            use_local_llm (Optional[bool]): Whether to use PowerInfer local LLM
         """
         self.embedding_model = embedding_model
         self.collection_name = collection_name
         self.model_name = model_name or OPENAI_MODEL
         self.k = k or DEFAULT_RETRIEVAL_K
+        self.use_local_llm = use_local_llm if use_local_llm is not None else USE_LOCAL_LLM
         
         # Initialize language model
-        model_kwargs = {}
-        if OPENAI_API_BASE:
-            model_kwargs["base_url"] = OPENAI_API_BASE
-            
-        self.llm = ChatOpenAI(
-            model_name=self.model_name,
-            temperature=0.4,
-            api_key=OPENAI_API_KEY,
-            **model_kwargs
-        )
+        if self.use_local_llm:
+            # Use PowerInfer local LLM
+            self.llm = create_powerinfer_llm(
+                server_url=POWERINFER_SERVER_URL,
+                model_name=POWERINFER_MODEL_NAME,
+                temperature=POWERINFER_TEMPERATURE,
+                max_tokens=POWERINFER_MAX_TOKENS
+            )
+            print(f"Using PowerInfer local LLM at {POWERINFER_SERVER_URL}")
+        else:
+            # Use OpenAI ChatGPT
+            model_kwargs = {}
+            if OPENAI_API_BASE:
+                model_kwargs["base_url"] = OPENAI_API_BASE
+                
+            self.llm = ChatOpenAI(
+                model_name=self.model_name,
+                temperature=0.4,
+                api_key=OPENAI_API_KEY,
+                **model_kwargs
+            )
+            print(f"Using OpenAI model: {self.model_name}")
         
         # Initialize prompt template
         self.prompt = PromptTemplate(
@@ -88,8 +109,9 @@ class QAEngine:
         Returns:
             Dict[str, Any]: The answer and source documents
         """
+        llm_type = "PowerInfer (Local)" if self.use_local_llm else f"OpenAI ({self.model_name})"
         print(f"Querying collection '{self.collection_name}' with k={self.k}")
-        print(f"Using model: {self.model_name}")
+        print(f"Using LLM: {llm_type}")
         
         response = self.qa_chain(question)
         

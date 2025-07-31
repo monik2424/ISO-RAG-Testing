@@ -117,7 +117,7 @@ def upload_files():
             return jsonify({'error': 'No files provided'}), 400
         
         files = request.files.getlist('files')
-        collection = request.form.get('collection', 'default')
+        collection = request.form.get('collection', './testdocs')
         
         print(f"Files found: {len(files)}")
         print(f"Collection: {collection}")

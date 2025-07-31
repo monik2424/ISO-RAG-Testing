@@ -9,6 +9,13 @@ OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
 OPENAI_API_BASE = os.environ.get("OPENAI_API_BASE")
 OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-3.5-turbo")
 
+# PowerInfer configuration
+USE_LOCAL_LLM = os.environ.get("USE_LOCAL_LLM", "false").lower() == "true"
+POWERINFER_SERVER_URL = os.environ.get("POWERINFER_SERVER_URL", "http://localhost:8080")
+POWERINFER_MODEL_NAME = os.environ.get("POWERINFER_MODEL_NAME", "bamboo")
+POWERINFER_TEMPERATURE = float(os.environ.get("POWERINFER_TEMPERATURE", "0.4"))
+POWERINFER_MAX_TOKENS = int(os.environ.get("POWERINFER_MAX_TOKENS", "512"))
+
 # Device configuration (for embedding model)
 DEVICE = os.environ.get("DEVICE", "cpu")
 
