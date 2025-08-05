@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import axios from "axios";
 import Sidebar from "./components/Sidebar";
 import InputBar from "./components/InputBar";
@@ -15,6 +15,80 @@ export default function App() {
   const [activeChat, setActiveChat] = useState(0);
   const [inputText, setInputText] = useState("");
   const [isUploading, setIsUploading] = useState(false);
+  
+  // Collection management
+  const [collections, setCollections] = useState([]);
+  const [selectedCollection, setSelectedCollection] = useState("");
+
+  // Load collections on component mount
+  useEffect(() => {
+    loadCollections();
+  }, []);
+
+  // Load available collections from backend
+  const loadCollections = async () => {
+    try {
+      const response = await axios.get('http://localhost:5000/api/collections');
+      setCollections(response.data.collections || []);
+      if (response.data.collections && response.data.collections.length > 0) {
+        setSelectedCollection(response.data.collections[0]);
+      }
+    } catch (error) {
+      console.error('Failed to load collections:', error);
+    }
+  };
+
+  // Delete collection
+  const deleteCollection = async (collectionName) => {
+    try {
+      await axios.delete(`http://localhost:5000/api/collections/${collectionName}`);
+      await loadCollections(); // Reload collections
+      
+      // If the deleted collection was selected, select the first available one
+      if (selectedCollection === collectionName) {
+        if (collections.length > 1) {
+          const remainingCollections = collections.filter(c => c !== collectionName);
+          setSelectedCollection(remainingCollections[0]);
+        } else {
+          setSelectedCollection("");
+        }
+      }
+    } catch (error) {
+      console.error('Failed to delete collection:', error);
+    }
+  };
+
+  // Add new collection
+  const addCollection = async (collectionName) => {
+    try {
+      // Call the backend to create the collection
+      const response = await axios.post('http://localhost:5000/api/collections', {
+        name: collectionName
+      });
+      
+      if (response.data.error) {
+        console.error('Failed to create collection:', response.data.error);
+        // You could show an error message to the user here
+        return false;
+      }
+      
+      // Reload collections to get the updated list
+      await loadCollections();
+      setSelectedCollection(collectionName);
+      return true;
+    } catch (error) {
+      console.error('Failed to add collection:', error);
+      if (error.response?.data?.error) {
+        console.error('Server error:', error.response.data.error);
+      }
+      return false;
+    }
+  };
+
+  // Select collection
+  const selectCollection = (collectionName) => {
+    setSelectedCollection(collectionName);
+  };
 
   // Add new chat and prompt for name
   const addNewChat = () => {
@@ -71,6 +145,10 @@ export default function App() {
   // Handle file upload for active chat
   const handleFileUpload = async (files) => {
     if (!files || files.length === 0) return;
+    if (!selectedCollection) {
+      console.error('No collection selected');
+      return;
+    }
 
     setIsUploading(true);
 
@@ -80,7 +158,7 @@ export default function App() {
       for (let file of files) {
         formData.append('files', file);
       }
-      formData.append('collection', `chat_${chats[activeChat].id}`);
+      formData.append('collection', selectedCollection);
 
       const response = await axios.post('http://localhost:5000/api/upload', formData, {
         headers: {
@@ -143,6 +221,10 @@ export default function App() {
   // Handle sending message
   const handleSendMessage = async (message) => {
     if (!message.trim()) return;
+    if (!selectedCollection) {
+      console.error('No collection selected');
+      return;
+    }
     
     // Add user message to chat
     setChats((prev) => prev.map((c, i) =>
@@ -166,7 +248,7 @@ export default function App() {
     try {
       const response = await axios.post('http://localhost:5000/api/ask', {
         question: message,
-        collection: `chat_${chats[activeChat].id}`
+        collection: selectedCollection
       });
 
       // Remove loading message and add response
@@ -186,7 +268,7 @@ export default function App() {
         i === activeChat ? { 
           ...c, 
           messages: c.messages.filter(msg => !msg.isLoading).concat([{
-            text: `❌ Sorry, I encountered an error. Please try again.`,
+            text: `❌ Error: ${error.response?.data?.error || error.message}`,
             isUser: false
           }])
         } : c
@@ -207,6 +289,11 @@ export default function App() {
         renameChat={renameChat}
         startRenamingChat={startRenamingChat}
         deleteChat={deleteChat}
+        collections={collections}
+        selectedCollection={selectedCollection}
+        onCollectionSelect={selectCollection}
+        onCollectionDelete={deleteCollection}
+        onCollectionAdd={addCollection}
       />
       <main className={styles.mainContent}>
         <div className={styles.chatArea}>

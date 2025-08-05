@@ -1,0 +1,168 @@
+.collectionSelector {
+  padding: 16px;
+  border-bottom: 1px solid #e5e5e5;
+  background: #f8f9fa;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.header h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.addButton {
+  background: #007bff;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease;
+}
+
+.addButton:hover {
+  background: #0056b3;
+}
+
+.addForm {
+  margin-bottom: 12px;
+  padding: 12px;
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #e5e5e5;
+}
+
+.addForm input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.addForm input:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+
+.addFormButtons {
+  display: flex;
+  gap: 8px;
+}
+
+.addFormButtons button {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.addFormButtons button:first-child {
+  background: #28a745;
+  color: white;
+}
+
+.addFormButtons button:first-child:hover {
+  background: #218838;
+}
+
+.addFormButtons button:last-child {
+  background: #6c757d;
+  color: white;
+}
+
+.addFormButtons button:last-child:hover {
+  background: #5a6268;
+}
+
+.collectionList {
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.noCollections {
+  text-align: center;
+  color: #6c757d;
+  font-size: 12px;
+  margin: 16px 0;
+}
+
+.collectionItem {
+  display: flex;
+  align-items: center;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.collectionItem:hover {
+  background: rgba(0, 123, 255, 0.1);
+}
+
+.collectionItem.selected {
+  background: rgba(0, 123, 255, 0.15);
+}
+
+.collectionButton {
+  flex: 1;
+  text-align: left;
+  padding: 8px 12px;
+  background: none;
+  border: none;
+  font-size: 13px;
+  color: #333;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.collectionButton:hover {
+  background: rgba(0, 123, 255, 0.1);
+}
+
+.collectionItem.selected .collectionButton {
+  font-weight: 600;
+  color: #007bff;
+}
+
+.deleteButton {
+  background: #dc3545;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 8px;
+  opacity: 0;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.collectionItem:hover .deleteButton {
+  opacity: 1;
+}
+
+.deleteButton:hover {
+  background: #c82333;
+} 

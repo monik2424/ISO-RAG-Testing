@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import styles from "./Sidebar.module.css";
+import CollectionSelector from "./CollectionSelector";
 
 // Separate menu component that renders outside the sidebar
 function ChatMenu({ isVisible, position, onRename, onDelete, onClose }) {
@@ -22,7 +23,23 @@ function ChatMenu({ isVisible, position, onRename, onDelete, onClose }) {
   );
 }
 
-export default function Sidebar({ open, setOpen, chats, setChats, activeChat, setActiveChat, addNewChat, renameChat, startRenamingChat, deleteChat }) {
+export default function Sidebar({ 
+  open, 
+  setOpen, 
+  chats, 
+  setChats, 
+  activeChat, 
+  setActiveChat, 
+  addNewChat, 
+  renameChat, 
+  startRenamingChat, 
+  deleteChat,
+  collections,
+  selectedCollection,
+  onCollectionSelect,
+  onCollectionDelete,
+  onCollectionAdd
+}) {
   const inputRefs = useRef([]);
   const [showTooltip, setShowTooltip] = useState(false);
   const [showMenu, setShowMenu] = useState(null);
@@ -114,6 +131,24 @@ export default function Sidebar({ open, setOpen, chats, setChats, activeChat, se
           )}
         </AnimatePresence>
       </div>
+      <AnimatePresence mode="wait">
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: 0.3, ease: "easeInOut" }}
+          >
+            <CollectionSelector
+              collections={collections}
+              selectedCollection={selectedCollection}
+              onCollectionSelect={onCollectionSelect}
+              onCollectionDelete={onCollectionDelete}
+              onCollectionAdd={onCollectionAdd}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
       <AnimatePresence mode="wait">
         {open && (
           <motion.ul 
