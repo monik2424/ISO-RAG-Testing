@@ -218,6 +218,21 @@ export default function Sidebar({
         )}
       </AnimatePresence>
       
+      {/* Logo at bottom */}
+      <div className={styles.logoSection}>
+        <motion.img 
+          src="/pebblesai logo.jpg" 
+          alt="PebblesAI Logo" 
+          className={styles.logo}
+          animate={{
+            width: open ? "48px" : "0px",
+            height: open ? "48px" : "0px",
+            opacity: open ? 1 : 0
+          }}
+          transition={{ duration: 0.3, ease: "easeInOut" }}
+        />
+      </div>
+      
       {/* Render menu outside sidebar */}
       <ChatMenu
         isVisible={showMenu !== null}

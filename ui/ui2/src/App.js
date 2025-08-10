@@ -295,7 +295,7 @@ export default function App() {
         onCollectionDelete={deleteCollection}
         onCollectionAdd={addCollection}
       />
-      <main className={styles.mainContent}>
+      <main className={`${styles.mainContent} ${sidebarOpen ? styles.sidebarExpanded : ''}`}>
         <div className={styles.chatArea}>
           <MessageList messages={chats[activeChat]?.messages || []} />
         </div>

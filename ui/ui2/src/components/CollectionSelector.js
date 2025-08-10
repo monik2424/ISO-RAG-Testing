@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import styles from './CollectionSelector.module.css';
 
 const CollectionSelector = ({ 
@@ -10,14 +11,18 @@ const CollectionSelector = ({
 }) => {
   const [showAddForm, setShowAddForm] = useState(false);
   const [newCollectionName, setNewCollectionName] = useState('');
+  const [showTooltip, setShowTooltip] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
 
   const handleAddCollection = async () => {
     if (newCollectionName.trim()) {
+      setIsAdding(true);
       const success = await onCollectionAdd(newCollectionName.trim());
       if (success) {
         setNewCollectionName('');
         setShowAddForm(false);
       }
+      setIsAdding(false);
       // If failed, keep the form open so user can try again
     }
   };
@@ -35,25 +40,43 @@ const CollectionSelector = ({
         <button 
           className={styles.addButton}
           onClick={() => setShowAddForm(true)}
+          onMouseEnter={() => setShowTooltip(true)}
+          onMouseLeave={() => setShowTooltip(false)}
+          disabled={isAdding}
         >
-          +
+          {isAdding ? (
+            <div className={styles.loadingDots}>
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+          ) : (
+            '+'
+          )}
+          {showTooltip && (
+            <div className={styles.tooltip}>New Collection</div>
+          )}
         </button>
       </div>
 
       {showAddForm && (
         <div className={styles.addForm}>
-          <input
-            type="text"
-            placeholder="Collection name"
-            value={newCollectionName}
-            onChange={(e) => setNewCollectionName(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && handleAddCollection()}
-            autoFocus
-          />
-          <div className={styles.addFormButtons}>
-            <button onClick={handleAddCollection}>Add</button>
-            <button onClick={() => setShowAddForm(false)}>Cancel</button>
-          </div>
+            <input
+              type="text"
+              placeholder="Collection name"
+              value={newCollectionName}
+              onChange={(e) => setNewCollectionName(e.target.value)}
+              onKeyPress={(e) => e.key === 'Enter' && handleAddCollection()}
+              autoFocus
+            />
+            <div className={styles.addFormButtons}>
+              <button onClick={handleAddCollection} disabled={isAdding}>
+                {isAdding ? 'Adding...' : 'Add'}
+              </button>
+              <button onClick={() => setShowAddForm(false)} disabled={isAdding}>
+                Cancel
+              </button>
+            </div>
         </div>
       )}
 
