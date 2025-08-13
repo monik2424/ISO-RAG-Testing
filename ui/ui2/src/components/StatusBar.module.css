@@ -1,0 +1,15 @@
+.statusBar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fff;
+  color: #222;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  padding: 10px 24px;
+  font-size: 1rem;
+  z-index: 200;
+  min-width: 200px;
+  text-align: center;
+}

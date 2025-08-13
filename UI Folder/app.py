@@ -7,6 +7,7 @@ import shutil
 import gc
 import threading
 from werkzeug.utils import secure_filename
+import chromadb
 
 # Add parent directory to path to import the chatbot modules
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -16,6 +17,8 @@ import config
 from embeddings import get_embedding_model
 from vectordb import VectorDB
 from qa import QAEngine
+from langchain_chroma import Chroma
+from config import VECTOR_DB_PATH
 
 app = Flask(__name__, static_folder='build', static_url_path='')
 CORS(app, origins=['http://localhost:5000', 'http://127.0.0.1:5000', 'http://localhost:3000'], supports_credentials=True)
@@ -45,6 +48,69 @@ def get_collections():
     try:
         collections = VectorDB.list_collections()
         return jsonify({'collections': collections})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/api/collections', methods=['POST'])
+def create_collection():
+    """Create a new collection"""
+    try:
+        data = request.get_json()
+        collection_name = data.get('name')
+        
+        if not collection_name:
+            return jsonify({'error': 'Collection name is required'}), 400
+        
+        # Check for naming restrictions
+        if not collection_name.strip():
+            return jsonify({'error': 'Collection name cannot be empty'}), 400
+        
+        # Check for invalid characters (ChromaDB restrictions)
+        invalid_chars = ['/', '\\', ':', '*', '?', '"', '<', '>', '|']
+        for char in invalid_chars:
+            if char in collection_name:
+                return jsonify({'error': f'Collection name cannot contain: {char}'}), 400
+        
+        # Additional ChromaDB restrictions - collection names must be valid identifiers
+        if collection_name.startswith('-') or collection_name.startswith('_'):
+            return jsonify({'error': 'Collection name cannot start with - or _'}), 400
+        
+        # Check for spaces and convert to underscores if needed
+        if ' ' in collection_name:
+            collection_name = collection_name.replace(' ', '_')
+        
+        # Check if collection already exists
+        existing_collections = VectorDB.list_collections()
+        if collection_name in existing_collections:
+            return jsonify({'error': f'Collection "{collection_name}" already exists'}), 409
+        
+        # Create the collection by initializing it with an empty embedding
+        # This is a workaround since ChromaDB doesn't have a direct "create collection" method
+        # We'll create it by adding a temporary document and then removing it
+        from embeddings import get_embedding_model
+        embedding_model = get_embedding_model()
+        
+        # Create a temporary VectorDB instance to initialize the collection
+        temp_vectordb = VectorDB(embedding_model, collection_name)
+        
+        # Add a temporary document to create the collection
+        from langchain_core.documents import Document
+        temp_doc = Document(page_content="TEMP_DOCUMENT_FOR_COLLECTION_CREATION", metadata={"source": "temp"})
+        
+        Chroma.from_documents(
+            documents=[temp_doc],
+            embedding=embedding_model,
+            client=temp_vectordb.client,
+            collection_name=collection_name
+        )
+        
+        # Now delete the temporary document
+        client = chromadb.PersistentClient(path=VECTOR_DB_PATH)
+        collection = client.get_collection(collection_name)
+        collection.delete(where={"source": "temp"})
+        
+        return jsonify({'message': f'Collection "{collection_name}" created successfully', 'name': collection_name}), 201
+        
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 

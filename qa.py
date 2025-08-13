@@ -1,7 +1,7 @@
 from langchain.chains import RetrievalQA
-from langchain.chat_models import ChatOpenAI
-from langchain.prompts import PromptTemplate
-from langchain.embeddings.base import Embeddings
+from langchain_openai import ChatOpenAI
+from langchain_core.prompts import PromptTemplate
+from langchain_core.embeddings import Embeddings
 from typing import Dict, List, Optional, Any
 import os
 
@@ -113,7 +113,7 @@ class QAEngine:
         print(f"Querying collection '{self.collection_name}' with k={self.k}")
         print(f"Using LLM: {llm_type}")
         
-        response = self.qa_chain(question)
+        response = self.qa_chain.invoke({"query": question})
         
         # 调试：打印响应的键
         print(f"Response keys: {list(response.keys())}")

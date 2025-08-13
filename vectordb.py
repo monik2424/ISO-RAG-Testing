@@ -3,11 +3,12 @@ import chromadb
 import re
 import markdown
 from typing import List
-from langchain.document_loaders import DirectoryLoader, TextLoader, PyPDFium2Loader
-from langchain.embeddings.base import Embeddings
-from langchain.schema import Document, BaseRetriever
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain.vectorstores import Chroma
+from langchain_community.document_loaders import DirectoryLoader, TextLoader, PyPDFium2Loader
+from langchain_core.embeddings import Embeddings
+from langchain_core.documents import Document
+from langchain_core.retrievers import BaseRetriever
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_chroma import Chroma
 from config import VECTOR_DB_PATH, CHUNK_SIZE, CHUNK_OVERLAP
 
 
