@@ -11,8 +11,12 @@ def get_embedding_model():
     """
     print("Loading BGE embedding model...")
     
-    # Use CPU to avoid device issues
-    model_kwargs = {'device': 'cpu'}
+    # Ensure we have a valid device string
+    device = DEVICE if DEVICE in ['cpu', 'cuda'] else 'cpu'
+    print(f"Using device: {device}")
+    
+    # Use the configured device
+    model_kwargs = {'device': device}
     encode_kwargs = {'normalize_embeddings': True}
     
     return HuggingFaceEmbeddings(
